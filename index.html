@@ -1,0 +1,1507 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>オークション表示形式シミュレーション | Clean UI</title>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --bg-soft: #eef3f8;
+      --panel: #ffffff;
+      --panel-soft: #f9fbfd;
+      --line: #dbe4ee;
+      --line-strong: #c7d4e2;
+      --text: #1c2430;
+      --muted: #667488;
+      --muted-2: #8a97aa;
+      --accent: #3b82f6;
+      --accent-soft: #eaf2ff;
+      --green: #14b86a;
+      --green-soft: #e8fbf1;
+      --warn: #f59e0b;
+      --warn-soft: #fff6e6;
+      --danger: #ef4444;
+      --danger-soft: #fff0f0;
+      --shadow-sm: 0 8px 22px rgba(25, 40, 65, 0.06);
+      --shadow-md: 0 16px 38px rgba(25, 40, 65, 0.10);
+      --radius-xl: 24px;
+      --radius-lg: 18px;
+      --radius-md: 14px;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      background:
+        radial-gradient(circle at top left, rgba(59,130,246,0.07), transparent 22%),
+        linear-gradient(180deg, #f8fbff 0%, #f4f7fb 48%, #eef3f8 100%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", "Yu Gothic UI", sans-serif;
+      min-height: 100vh;
+      letter-spacing: .01em;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      min-height: 100vh;
+      transition: grid-template-columns .25s ease;
+    }
+
+    body.display-only {
+      background: #f6f8fb;
+    }
+
+    body.display-only .app {
+      grid-template-columns: 1fr;
+    }
+
+    .admin {
+      background: rgba(255,255,255,0.78);
+      backdrop-filter: blur(12px);
+      border-right: 1px solid rgba(199,212,226,0.9);
+      padding: 18px;
+      overflow: auto;
+      transition: opacity .22s ease, transform .22s ease;
+    }
+
+    body.display-only .admin {
+      display: none;
+    }
+
+    .admin-inner {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .brand, .section, .viewer-card, .hero {
+      background: rgba(255,255,255,0.92);
+      border: 1px solid rgba(219,228,238,0.95);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .brand {
+      padding: 18px;
+      border-radius: var(--radius-xl);
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 11px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: .78rem;
+      font-weight: 700;
+    }
+
+    .brand h1 {
+      margin: 12px 0 8px;
+      font-size: 1.32rem;
+      line-height: 1.45;
+    }
+
+    .brand p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.7;
+      font-size: .92rem;
+    }
+
+    .section {
+      padding: 16px;
+      border-radius: 20px;
+    }
+
+    .section-title {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .section-title h2 {
+      margin: 0;
+      font-size: 1rem;
+    }
+
+    .section-note {
+      color: var(--muted-2);
+      font-size: .78rem;
+    }
+
+    .field { margin-bottom: 12px; }
+    .field:last-child { margin-bottom: 0; }
+
+    label {
+      display: block;
+      margin-bottom: 6px;
+      color: var(--muted);
+      font-size: .82rem;
+      font-weight: 600;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    textarea {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--panel-soft);
+      color: var(--text);
+      padding: 12px 13px;
+      outline: none;
+      transition: border-color .2s ease, box-shadow .2s ease, background .2s ease;
+    }
+
+    input:focus, textarea:focus {
+      border-color: #9fc0ff;
+      box-shadow: 0 0 0 4px rgba(59,130,246,0.10);
+      background: #fff;
+    }
+
+    textarea {
+      min-height: 88px;
+      resize: vertical;
+      line-height: 1.6;
+    }
+
+    input[type="file"] {
+      width: 100%;
+      padding: 12px;
+      border-radius: 14px;
+      border: 1px dashed var(--line-strong);
+      background: var(--panel-soft);
+      color: var(--muted);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .help-box {
+      margin-top: 10px;
+      padding: 11px 12px;
+      border-radius: 14px;
+      background: #f7fafc;
+      border: 1px solid var(--line);
+      color: var(--muted);
+      line-height: 1.65;
+      font-size: .81rem;
+    }
+
+    .btn-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .btn-grid + .btn-grid { margin-top: 10px; }
+
+    button {
+      border: none;
+      border-radius: 14px;
+      padding: 12px 14px;
+      cursor: pointer;
+      font-weight: 800;
+      letter-spacing: .02em;
+      transition: transform .15s ease, box-shadow .15s ease, opacity .15s ease;
+    }
+
+    button:hover { transform: translateY(-1px); }
+    button:active { transform: translateY(0); }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 12px 24px rgba(59,130,246,0.16);
+    }
+
+    .btn-secondary {
+      background: #edf2f8;
+      color: #304156;
+    }
+
+    .btn-green {
+      background: var(--green);
+      color: #fff;
+      box-shadow: 0 12px 24px rgba(20,184,106,0.14);
+    }
+
+    .btn-warn {
+      background: #f8c75d;
+      color: #543b00;
+    }
+
+    .btn-red {
+      background: #ef4444;
+      color: #fff;
+    }
+
+    .viewer {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      position: relative;
+    }
+
+    .floating-controls {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .mode-toggle,
+    .fullscreen-toggle {
+      border-radius: 999px;
+      padding: 11px 15px;
+      background: rgba(255,255,255,0.92);
+      color: #29405d;
+      border: 1px solid rgba(199,212,226,0.9);
+      box-shadow: var(--shadow-md);
+      font-size: .84rem;
+      backdrop-filter: blur(10px);
+    }
+
+    .fullscreen-toggle {
+      display: none;
+    }
+
+    body.display-only .fullscreen-toggle {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .hero {
+      border-radius: 24px;
+      padding: 18px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    body.display-only .hero {
+      display: none;
+    }
+
+    .hero-left h2 {
+      margin: 8px 0 4px;
+      font-size: 1.06rem;
+    }
+
+    .hero-left p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.7;
+      font-size: .92rem;
+    }
+
+    .hero-note {
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: #f9fbfe;
+      border: 1px solid var(--line);
+      color: var(--muted);
+      font-size: .84rem;
+    }
+
+    .viewer-grid {
+      display: grid;
+      grid-template-columns: minmax(320px, 1.08fr) minmax(340px, .92fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .viewer-card {
+      border-radius: 24px;
+      overflow: hidden;
+    }
+
+    .gallery-head {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      color: var(--muted);
+      font-size: .86rem;
+      background: #fbfdff;
+    }
+
+    .gallery-main {
+      position: relative;
+      aspect-ratio: 4 / 3;
+      background: linear-gradient(180deg, #f8fbff, #eef4fa);
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+    }
+
+    body.display-only .gallery-main {
+      aspect-ratio: auto;
+      min-height: 58vh;
+    }
+
+    .gallery-main img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      padding: 16px;
+    }
+
+    .placeholder {
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.8;
+      padding: 28px;
+      font-size: .95rem;
+    }
+
+    .thumbs {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+      gap: 10px;
+      padding: 14px;
+      background: #fbfdff;
+    }
+
+    .thumb {
+      position: relative;
+      aspect-ratio: 1 / 1;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      background: #fff;
+      cursor: pointer;
+      transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease;
+    }
+
+    .thumb:hover { transform: translateY(-1px); }
+    .thumb.active {
+      border-color: #98bbff;
+      box-shadow: 0 0 0 3px rgba(59,130,246,0.12);
+    }
+
+    .thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .remove-thumb {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      display: grid;
+      place-items: center;
+      background: rgba(28,36,48,0.65);
+      color: #fff;
+      font-size: .74rem;
+      line-height: 1;
+    }
+
+    body.display-only .remove-thumb {
+      display: none;
+    }
+
+    .detail {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .title-block h1 {
+      margin: 0;
+      font-size: clamp(1.45rem, 2.3vw, 2.1rem);
+      line-height: 1.35;
+    }
+
+    body.display-only .title-block h1 {
+      font-size: clamp(1.7rem, 2.8vw, 2.7rem);
+    }
+
+    .title-block p {
+      margin: 8px 0 0;
+      color: var(--muted);
+      line-height: 1.75;
+      font-size: .95rem;
+    }
+
+    body.display-only .title-block p {
+      display: none;
+    }
+
+    .price-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    body.display-only .price-row {
+      gap: 14px;
+    }
+
+    .price-box, .timer-box, .progress-box, .meta-box, .history-box {
+      border: 1px solid var(--line);
+      background: var(--panel-soft);
+      border-radius: 18px;
+    }
+
+    .price-box {
+      padding: 16px;
+    }
+
+    body.display-only .price-box {
+      padding: 18px 20px;
+    }
+
+    .price-box.primary {
+      background: #f7fbff;
+      border-color: #d7e6ff;
+    }
+
+    .label {
+      color: var(--muted);
+      font-size: .8rem;
+      margin-bottom: 8px;
+    }
+
+    .value {
+      font-weight: 900;
+      font-size: clamp(1.32rem, 2vw, 2rem);
+      letter-spacing: .02em;
+    }
+
+    body.display-only .value {
+      font-size: clamp(1.75rem, 3vw, 2.7rem);
+    }
+
+    .current-value {
+      color: var(--accent);
+    }
+
+    .timer-box {
+      padding: 18px;
+      background: #fff;
+    }
+
+    body.display-only .timer-box {
+      padding: 22px;
+    }
+
+    .timer-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+
+    .timer-value {
+      font-size: clamp(2rem, 4.2vw, 3.25rem);
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+      letter-spacing: .08em;
+    }
+
+    body.display-only .timer-value {
+      font-size: clamp(2.6rem, 6vw, 4.8rem);
+    }
+
+    .timer-value.normal { color: #253244; }
+    .timer-value.warn { color: var(--warn); }
+    .timer-value.danger { color: var(--danger); }
+
+    .progress-box, .history-box {
+      padding: 16px;
+    }
+
+    .row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      color: var(--muted);
+      font-size: .9rem;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 12px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: #dfe8f2;
+      margin: 10px 0 12px;
+    }
+
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, #70a4ff, #3b82f6 50%, #14b86a 100%);
+      transition: width .35s ease;
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    body.display-only .gallery-head,
+    body.display-only .thumbs,
+    body.display-only .meta-grid,
+    body.display-only .progress-box,
+    body.display-only .history-box,
+    body.display-only .footnote {
+      display: none;
+    }
+
+    .meta-box {
+      padding: 15px 16px;
+      background: #fff;
+    }
+
+    .meta-box strong {
+      display: block;
+      margin-top: 6px;
+      font-size: 1rem;
+      color: var(--text);
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .chip {
+      padding: 8px 10px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      border: 1px solid #d6e6ff;
+      color: #356ec9;
+      font-size: .82rem;
+      font-weight: 700;
+    }
+
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 10px;
+      max-height: 250px;
+      overflow: auto;
+    }
+
+    .history-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 13px;
+      border-radius: 14px;
+      background: #fff;
+      border: 1px solid var(--line);
+    }
+
+    .history-time {
+      color: var(--muted);
+      font-size: .85rem;
+    }
+
+    .history-amount {
+      font-weight: 900;
+      color: var(--accent);
+      letter-spacing: .02em;
+    }
+
+    .footnote {
+      padding: 14px 16px;
+      border-radius: 16px;
+      background: #fff;
+      border: 1px solid var(--line);
+      color: var(--muted);
+      font-size: .82rem;
+      line-height: 1.75;
+    }
+
+    .display-caption {
+      display: none;
+      margin-top: -2px;
+      color: var(--muted-2);
+      font-size: .82rem;
+      line-height: 1.6;
+    }
+
+    body.display-only .display-caption {
+      display: block;
+    }
+
+    .pulse {
+      animation: pulse .45s ease;
+    }
+
+    @keyframes pulse {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.03); }
+      100% { transform: scale(1); }
+    }
+
+    body.display-only .viewer {
+      padding: 16px;
+      gap: 12px;
+      justify-content: center;
+      min-height: 100vh;
+    }
+
+    body.display-only .viewer-grid {
+      grid-template-columns: minmax(0, 1.3fr) minmax(320px, .7fr);
+      gap: 16px;
+      align-items: stretch;
+      min-height: calc(100vh - 32px);
+    }
+
+    body.display-only .viewer-card {
+      border-radius: 26px;
+      box-shadow: 0 20px 48px rgba(25, 40, 65, 0.08);
+    }
+
+    body.display-only .detail {
+      justify-content: center;
+      gap: 14px;
+      height: 100%;
+      padding: 26px;
+    }
+
+    body.display-only .title-block {
+      padding-bottom: 4px;
+    }
+
+    body.display-only .timer-top .section-note {
+      display: none;
+    }
+
+    body.display-only .floating-controls {
+      opacity: .16;
+      transition: opacity .18s ease;
+    }
+
+    body.display-only .floating-controls:hover {
+      opacity: 1;
+    }
+
+    @media (orientation: landscape) and (min-width: 900px) {
+      body.display-only .viewer {
+        padding: 10px;
+      }
+
+      body.display-only .viewer-grid {
+        grid-template-columns: minmax(0, 1.42fr) minmax(320px, .58fr);
+        gap: 12px;
+        min-height: calc(100vh - 20px);
+      }
+
+      body.display-only .gallery-main {
+        min-height: calc(100vh - 20px);
+      }
+
+      body.display-only .detail {
+        padding: 22px 24px;
+        gap: 12px;
+      }
+
+      body.display-only .price-row {
+        grid-template-columns: 1fr;
+      }
+
+      body.display-only .price-box {
+        padding: 16px 18px;
+      }
+
+      body.display-only .timer-box {
+        padding: 18px;
+      }
+
+      body.display-only .timer-value {
+        font-size: clamp(2.8rem, 5vw, 4.6rem);
+      }
+    }
+
+    @media (max-width: 1180px) {
+      .app { grid-template-columns: 1fr; }
+      .admin { border-right: none; border-bottom: 1px solid var(--line); }
+      body.display-only .viewer-grid { grid-template-columns: 1fr; min-height: auto; }
+      body.display-only .gallery-main { min-height: 44vh; }
+    }
+
+    @media (max-width: 900px) {
+      .viewer-grid { grid-template-columns: 1fr; }
+      .grid-2, .btn-grid, .price-row, .meta-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 640px) {
+      .admin, .viewer { padding: 12px; }
+      .hero, .detail, .section, .brand { padding: 14px; }
+      .thumbs { grid-template-columns: repeat(4, 1fr); }
+      .floating-controls { top: 12px; right: 12px; }
+      body.display-only .floating-controls { opacity: .92; }
+      body.display-only .viewer { padding-top: 62px; }
+      body.display-only .gallery-main { min-height: 34vh; }
+    }
+  </style>
+</head>
+<body>
+  <div class="floating-controls">
+    <button id="modeToggle" class="mode-toggle">表示専用モード</button>
+    <button id="fullscreenToggle" class="fullscreen-toggle">全画面表示</button>
+  </div>
+
+  <div class="app">
+    <aside class="admin">
+      <div class="admin-inner">
+        <section class="brand">
+          <div class="tag">Clean Local UI</div>
+          <h1>オークション表示形式シミュレーション</h1>
+          <p>白基調でシンプルに整理した版です。接客時に見せやすい表示画面と、後から修正しやすい管理エリアを1つにまとめています。</p>
+        </section>
+
+        <section class="section">
+          <div class="section-title">
+            <h2>基本情報</h2>
+            <span class="section-note">商品名 / 補足説明</span>
+          </div>
+          <div class="field">
+            <label for="titleInput">商品名</label>
+            <input id="titleInput" type="text" placeholder="例：ブランドバッグ 参考シミュレーション" />
+          </div>
+          <div class="field">
+            <label for="subtitleInput">補足説明</label>
+            <textarea id="subtitleInput" placeholder="表示内容は設定条件に基づき自動更新されます。"></textarea>
+          </div>
+        </section>
+
+        <section class="section">
+          <div class="section-title">
+            <h2>価格・時間設定</h2>
+            <span class="section-note">最低 / 開始 / 目標 / 秒数</span>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label for="minPriceInput">最低価格</label>
+              <input id="minPriceInput" type="number" min="0" step="1000" />
+            </div>
+            <div class="field">
+              <label for="startPriceInput">開始価格</label>
+              <input id="startPriceInput" type="number" min="0" step="1000" />
+            </div>
+            <div class="field">
+              <label for="targetPriceInput">目標価格</label>
+              <input id="targetPriceInput" type="number" min="0" step="1000" />
+            </div>
+            <div class="field">
+              <label for="durationInput">残り時間（秒）</label>
+              <input id="durationInput" type="number" min="10" step="1" />
+            </div>
+          </div>
+        </section>
+
+        <section class="section">
+          <div class="section-title">
+            <h2>自動進行ルール</h2>
+            <span class="section-note">ランダム設定</span>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label for="minIntervalInput">更新間隔 最小（秒）</label>
+              <input id="minIntervalInput" type="number" min="1" step="1" />
+            </div>
+            <div class="field">
+              <label for="maxIntervalInput">更新間隔 最大（秒）</label>
+              <input id="maxIntervalInput" type="number" min="1" step="1" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="incrementsInput">上がり幅候補（カンマ区切り）</label>
+            <input id="incrementsInput" type="text" placeholder="1000,3000,5000,10000" />
+          </div>
+          <div class="help-box">例：<strong>1000,3000,5000,10000</strong> と入れると、その候補からランダムで上昇します。目標価格を超えそうな時は自動で調整します。</div>
+        </section>
+
+        <section class="section">
+          <div class="section-title">
+            <h2>画像登録</h2>
+            <span class="section-note">5〜10枚以上対応</span>
+          </div>
+          <div class="field">
+            <label for="imagesInput">画像をアップロード</label>
+            <input id="imagesInput" type="file" accept="image/*" multiple />
+          </div>
+          <div class="help-box">画像はこのブラウザ内に保存されます。後から差し替えも可能です。表示専用モードにすると管理エリアを隠して、右側だけを大きく見せられます。</div>
+        </section>
+
+        <section class="section">
+          <div class="section-title">
+            <h2>操作</h2>
+            <span class="section-note">保存 / 開始 / 停止</span>
+          </div>
+          <div class="btn-grid">
+            <button id="saveBtn" class="btn-primary">設定を保存</button>
+            <button id="startBtn" class="btn-green">開始</button>
+          </div>
+          <div class="btn-grid">
+            <button id="stopBtn" class="btn-secondary">停止</button>
+            <button id="resetBtn" class="btn-warn">リセット</button>
+          </div>
+          <div class="btn-grid">
+            <button id="clearHistoryBtn" class="btn-secondary">履歴を消去</button>
+            <button id="clearImagesBtn" class="btn-red">画像を全削除</button>
+          </div>
+        </section>
+      </div>
+    </aside>
+
+    <main class="viewer">
+      <section class="hero">
+        <div class="hero-left">
+          <div class="tag">シミュレーション表示</div>
+          <h2>値段提示補助ツール</h2>
+          <p>お客様に提示する画面は表示専用モードに切り替えてご提示してください</p>
+        </div>
+        <div class="hero-note">価格算出のシュミレーションです。必ず売却する必要はございませんのでご安心ください。</div>
+      </section>
+
+      <section class="viewer-grid">
+        <div class="viewer-card">
+          <div class="gallery-head">
+            <span>商品ギャラリー</span>
+            <span id="galleryCount">0 images</span>
+          </div>
+          <div class="gallery-main">
+            <div id="placeholder" class="placeholder">まだ画像が登録されていません。<br>左の管理エリアから画像を追加してください。</div>
+            <img id="mainImage" alt="商品画像" style="display:none;" />
+          </div>
+          <div id="thumbs" class="thumbs"></div>
+        </div>
+
+        <div class="viewer-card">
+          <div class="detail">
+            <div class="title-block">
+              <h1 id="displayTitle">商品名を入力してください</h1>
+              <p id="displaySubtitle">左側の設定を保存すると、ここに商品名・補足説明・価格情報が反映されます。</p>
+              <div class="display-caption">※ 価格算出のシュミレーションです。必ず売却する必要はございませんのでご安心ください。</div>
+            </div>
+
+            <div class="price-row">
+              <div class="price-box">
+                <div class="label">最低価格</div>
+                <div id="displayMinPrice" class="value">¥0</div>
+              </div>
+              <div class="price-box primary">
+                <div class="label">現在価格</div>
+                <div id="displayCurrentPrice" class="value current-value">¥0</div>
+              </div>
+            </div>
+
+            <div class="timer-box">
+              <div class="timer-top">
+                <div class="label" style="margin:0;">残り時間</div>
+                <div class="section-note">リアルタイム更新</div>
+              </div>
+              <div id="displayRemaining" class="timer-value normal">00:00</div>
+            </div>
+
+            <div class="progress-box">
+              <div class="row">
+                <span>目標価格への進行状況</span>
+                <strong id="progressText" style="color:var(--accent);">0%</strong>
+              </div>
+              <div class="progress-track"><div id="progressBar" class="progress-bar"></div></div>
+              <div class="row">
+                <span>開始価格: <strong id="displayStartPrice">¥0</strong></span>
+                <span>目標価格: <strong id="displayTargetPrice">¥0</strong></span>
+              </div>
+            </div>
+
+            <div class="meta-grid">
+              <div class="meta-box">
+                <div class="label">状態</div>
+                <strong id="statusText">待機中</strong>
+              </div>
+              <div class="meta-box">
+                <div class="label">次回更新目安</div>
+                <strong id="nextTickText">-</strong>
+              </div>
+            </div>
+
+            <div class="progress-box minor">
+              <div class="row"><span>上がり幅候補</span><span id="historyCount">0件</span></div>
+              <div id="incrementChips" class="chips"></div>
+            </div>
+
+            <div class="history-box">
+              <div class="row"><span>更新履歴</span><span style="color:var(--muted); font-size:.84rem;">最新10件</span></div>
+              <div id="historyList" class="history-list"></div>
+            </div>
+
+            <div class="footnote">必要であれば次に、ロゴ挿入・案件の複数保存・表示専用時のフルスクリーン寄せ・操作ボタンの非表示化なども追加できます。</div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'auction_sim_settings_clean_v1';
+    const MODE_KEY = 'auction_sim_display_mode_v1';
+    const DB_NAME = 'auction_sim_local_db_clean_v1';
+    const DB_VERSION = 1;
+    const IMAGE_STORE = 'images';
+
+    const defaults = {
+      title: 'ブランドバッグ 参考シミュレーション',
+      subtitle: 'オークション表示形式の価格シミュレーションです。表示内容は設定条件に基づき自動更新されます。',
+      minPrice: 100000,
+      startPrice: 120000,
+      currentPrice: 120000,
+      targetPrice: 180000,
+      durationSec: 180,
+      remainingSec: 180,
+      minInterval: 4,
+      maxInterval: 10,
+      increments: [1000, 3000, 5000, 10000],
+      running: false,
+      status: '待機中',
+      nextTickAt: null,
+      mainImageIndex: 0,
+      history: []
+    };
+
+    let state = loadState();
+    let db = null;
+    let images = [];
+    let countdownTimer = null;
+    let scheduleTimer = null;
+    let nextTimeoutLabelTimer = null;
+    let imageSlideTimer = null;
+    let displayOnly = localStorage.getItem(MODE_KEY) === '1';
+
+    const els = {
+      titleInput: document.getElementById('titleInput'),
+      subtitleInput: document.getElementById('subtitleInput'),
+      minPriceInput: document.getElementById('minPriceInput'),
+      startPriceInput: document.getElementById('startPriceInput'),
+      targetPriceInput: document.getElementById('targetPriceInput'),
+      durationInput: document.getElementById('durationInput'),
+      minIntervalInput: document.getElementById('minIntervalInput'),
+      maxIntervalInput: document.getElementById('maxIntervalInput'),
+      incrementsInput: document.getElementById('incrementsInput'),
+      imagesInput: document.getElementById('imagesInput'),
+      saveBtn: document.getElementById('saveBtn'),
+      startBtn: document.getElementById('startBtn'),
+      stopBtn: document.getElementById('stopBtn'),
+      resetBtn: document.getElementById('resetBtn'),
+      clearHistoryBtn: document.getElementById('clearHistoryBtn'),
+      clearImagesBtn: document.getElementById('clearImagesBtn'),
+      displayTitle: document.getElementById('displayTitle'),
+      displaySubtitle: document.getElementById('displaySubtitle'),
+      displayMinPrice: document.getElementById('displayMinPrice'),
+      displayCurrentPrice: document.getElementById('displayCurrentPrice'),
+      displayRemaining: document.getElementById('displayRemaining'),
+      displayStartPrice: document.getElementById('displayStartPrice'),
+      displayTargetPrice: document.getElementById('displayTargetPrice'),
+      progressText: document.getElementById('progressText'),
+      progressBar: document.getElementById('progressBar'),
+      statusText: document.getElementById('statusText'),
+      nextTickText: document.getElementById('nextTickText'),
+      historyList: document.getElementById('historyList'),
+      historyCount: document.getElementById('historyCount'),
+      incrementChips: document.getElementById('incrementChips'),
+      thumbs: document.getElementById('thumbs'),
+      mainImage: document.getElementById('mainImage'),
+      placeholder: document.getElementById('placeholder'),
+      galleryCount: document.getElementById('galleryCount'),
+      modeToggle: document.getElementById('modeToggle'),
+      fullscreenToggle: document.getElementById('fullscreenToggle')
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(defaults);
+        const parsed = JSON.parse(raw);
+        return {
+          ...structuredClone(defaults),
+          ...parsed,
+          increments: Array.isArray(parsed.increments) && parsed.increments.length ? parsed.increments : [...defaults.increments],
+          history: Array.isArray(parsed.history) ? parsed.history : []
+        };
+      } catch {
+        return structuredClone(defaults);
+      }
+    }
+
+    function persistState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function setDisplayMode(on) {
+      displayOnly = !!on;
+      document.body.classList.toggle('display-only', displayOnly);
+      els.modeToggle.textContent = displayOnly ? '編集モードに戻す' : '表示専用モード';
+      if (!displayOnly && document.fullscreenElement) {
+        document.exitFullscreen?.();
+      }
+      restartImageSlideshow();
+      updateFullscreenButton();
+      localStorage.setItem(MODE_KEY, displayOnly ? '1' : '0');
+    }
+
+    function updateFullscreenButton() {
+      if (!els.fullscreenToggle) return;
+      const active = !!document.fullscreenElement;
+      els.fullscreenToggle.textContent = active ? '全画面を解除' : '全画面表示';
+    }
+
+    function restartImageSlideshow() {
+      if (imageSlideTimer) clearInterval(imageSlideTimer);
+      imageSlideTimer = null;
+      if (!displayOnly || images.length <= 1) return;
+      imageSlideTimer = setInterval(() => {
+        state.mainImageIndex = (state.mainImageIndex + 1) % images.length;
+        renderImages();
+      }, 3500);
+    }
+
+    async function toggleFullscreen(forceEnter = false) {
+      try {
+        const isFull = !!document.fullscreenElement;
+        if ((forceEnter && !isFull) || (!forceEnter && !isFull)) {
+          await document.documentElement.requestFullscreen?.();
+        } else if (isFull) {
+          await document.exitFullscreen?.();
+        }
+      } catch (e) {
+        console.warn('fullscreen unavailable', e);
+      }
+      updateFullscreenButton();
+    }
+
+    function formatYen(v) {
+      return '¥' + Number(v || 0).toLocaleString('ja-JP');
+    }
+
+    function formatTime(sec) {
+      const s = Math.max(0, Math.floor(sec || 0));
+      const m = String(Math.floor(s / 60)).padStart(2, '0');
+      const r = String(s % 60).padStart(2, '0');
+      return `${m}:${r}`;
+    }
+
+    function clamp(n, min, max) {
+      return Math.min(max, Math.max(min, n));
+    }
+
+    function randomInt(min, max) {
+      const a = Math.ceil(min);
+      const b = Math.floor(max);
+      return Math.floor(Math.random() * (b - a + 1)) + a;
+    }
+
+    function parseIncrements(text) {
+      return String(text || '')
+        .split(',')
+        .map(v => Number(String(v).trim()))
+        .filter(v => Number.isFinite(v) && v > 0)
+        .sort((a, b) => a - b);
+    }
+
+    function syncInputsFromState() {
+      els.titleInput.value = state.title;
+      els.subtitleInput.value = state.subtitle;
+      els.minPriceInput.value = state.minPrice;
+      els.startPriceInput.value = state.startPrice;
+      els.targetPriceInput.value = state.targetPrice;
+      els.durationInput.value = state.durationSec;
+      els.minIntervalInput.value = state.minInterval;
+      els.maxIntervalInput.value = state.maxInterval;
+      els.incrementsInput.value = state.increments.join(',');
+    }
+
+    function readInputsToState() {
+      const next = {
+        title: els.titleInput.value.trim() || defaults.title,
+        subtitle: els.subtitleInput.value.trim() || defaults.subtitle,
+        minPrice: Math.max(0, Number(els.minPriceInput.value || 0)),
+        startPrice: Math.max(0, Number(els.startPriceInput.value || 0)),
+        targetPrice: Math.max(0, Number(els.targetPriceInput.value || 0)),
+        durationSec: Math.max(10, Number(els.durationInput.value || defaults.durationSec)),
+        minInterval: Math.max(1, Number(els.minIntervalInput.value || defaults.minInterval)),
+        maxInterval: Math.max(1, Number(els.maxIntervalInput.value || defaults.maxInterval)),
+        increments: parseIncrements(els.incrementsInput.value)
+      };
+      if (!next.increments.length) next.increments = [...defaults.increments];
+      if (next.maxInterval < next.minInterval) {
+        const temp = next.maxInterval;
+        next.maxInterval = next.minInterval;
+        next.minInterval = temp || 1;
+      }
+      if (next.startPrice < next.minPrice) next.startPrice = next.minPrice;
+      if (next.targetPrice < next.startPrice) next.targetPrice = next.startPrice;
+      state = { ...state, ...next };
+    }
+
+    function updateTimeStyle() {
+      els.displayRemaining.classList.remove('normal', 'warn', 'danger');
+      if (state.remainingSec <= 20) els.displayRemaining.classList.add('danger');
+      else if (state.remainingSec <= 60) els.displayRemaining.classList.add('warn');
+      else els.displayRemaining.classList.add('normal');
+    }
+
+    function renderProgress() {
+      const total = Math.max(1, state.targetPrice - state.startPrice);
+      const progressed = clamp(state.currentPrice - state.startPrice, 0, total);
+      const percent = Math.round((progressed / total) * 100);
+      els.progressBar.style.width = `${percent}%`;
+      els.progressText.textContent = `${percent}%`;
+    }
+
+    function animateCurrentPrice() {
+      els.displayCurrentPrice.classList.remove('pulse');
+      void els.displayCurrentPrice.offsetWidth;
+      els.displayCurrentPrice.classList.add('pulse');
+    }
+
+    function renderHistory() {
+      els.historyList.innerHTML = '';
+      const items = [...state.history].slice(-10).reverse();
+      els.historyCount.textContent = `${state.history.length}件`;
+      if (!items.length) {
+        const div = document.createElement('div');
+        div.className = 'history-item';
+        div.innerHTML = '<span class="history-time">まだ更新履歴はありません</span><span class="history-amount">-</span>';
+        els.historyList.appendChild(div);
+        return;
+      }
+      items.forEach(item => {
+        const div = document.createElement('div');
+        div.className = 'history-item';
+        div.innerHTML = `<span class="history-time">${item.label}</span><span class="history-amount">+${formatYen(item.amount).replace('¥','')}</span>`;
+        els.historyList.appendChild(div);
+      });
+    }
+
+    function renderIncrementChips() {
+      els.incrementChips.innerHTML = '';
+      state.increments.forEach(v => {
+        const span = document.createElement('span');
+        span.className = 'chip';
+        span.textContent = formatYen(v);
+        els.incrementChips.appendChild(span);
+      });
+    }
+
+    async function openDb() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(IMAGE_STORE)) {
+            db.createObjectStore(IMAGE_STORE, { keyPath: 'id', autoIncrement: true });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function loadImages() {
+      if (!db) return;
+      images = await new Promise((resolve, reject) => {
+        const tx = db.transaction(IMAGE_STORE, 'readonly');
+        const store = tx.objectStore(IMAGE_STORE);
+        const req = store.getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => reject(req.error);
+      });
+      if (state.mainImageIndex >= images.length) state.mainImageIndex = 0;
+      restartImageSlideshow();
+      refreshView();
+    }
+
+    function fileToDataUrlRecord(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve({ name: file.name, dataUrl: reader.result, createdAt: Date.now() });
+        reader.onerror = () => reject(reader.error);
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function addImagesFromFiles(fileList) {
+      const files = [...fileList].filter(f => f.type.startsWith('image/'));
+      if (!files.length || !db) return;
+      const records = await Promise.all(files.map(fileToDataUrlRecord));
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(IMAGE_STORE, 'readwrite');
+        const store = tx.objectStore(IMAGE_STORE);
+        records.forEach(r => store.add(r));
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+      await loadImages();
+    }
+
+    async function deleteImage(id) {
+      if (!db) return;
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(IMAGE_STORE, 'readwrite');
+        tx.objectStore(IMAGE_STORE).delete(id);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+      await loadImages();
+    }
+
+    async function clearImages() {
+      if (!db) return;
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(IMAGE_STORE, 'readwrite');
+        tx.objectStore(IMAGE_STORE).clear();
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+      images = [];
+      state.mainImageIndex = 0;
+      restartImageSlideshow();
+      refreshView();
+    }
+
+    function renderImages() {
+      const has = images.length > 0;
+      els.thumbs.innerHTML = '';
+      els.galleryCount.textContent = `${images.length} images`;
+      els.placeholder.style.display = has ? 'none' : 'block';
+      els.mainImage.style.display = has ? 'block' : 'none';
+      if (has) {
+        const safeIndex = clamp(state.mainImageIndex, 0, images.length - 1);
+        state.mainImageIndex = safeIndex;
+        els.mainImage.src = images[safeIndex].dataUrl;
+      }
+      images.forEach((img, index) => {
+        const div = document.createElement('div');
+        div.className = 'thumb' + (index === state.mainImageIndex ? ' active' : '');
+        div.innerHTML = `<img src="${img.dataUrl}" alt="${img.name || 'image'}"><div class="remove-thumb">×</div>`;
+        div.addEventListener('click', (e) => {
+          if (e.target.classList.contains('remove-thumb')) return;
+          state.mainImageIndex = index;
+          refreshView();
+        });
+        div.querySelector('.remove-thumb').addEventListener('click', async (e) => {
+          e.stopPropagation();
+          await deleteImage(img.id);
+        });
+        els.thumbs.appendChild(div);
+      });
+    }
+
+    function refreshView() {
+      els.displayTitle.textContent = state.title;
+      els.displaySubtitle.textContent = state.subtitle;
+      els.displayMinPrice.textContent = formatYen(state.minPrice);
+      els.displayCurrentPrice.textContent = formatYen(state.currentPrice);
+      els.displayRemaining.textContent = formatTime(state.remainingSec);
+      els.displayStartPrice.textContent = formatYen(state.startPrice);
+      els.displayTargetPrice.textContent = formatYen(state.targetPrice);
+      els.statusText.textContent = state.status;
+      updateTimeStyle();
+      renderProgress();
+      renderHistory();
+      renderIncrementChips();
+      renderImages();
+      persistState();
+    }
+
+    function pushHistory(amount) {
+      const now = new Date();
+      state.history.push({
+        at: now.toISOString(),
+        label: now.toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+        amount
+      });
+      if (state.history.length > 200) state.history = state.history.slice(-200);
+    }
+
+    function clearTimers() {
+      if (countdownTimer) clearInterval(countdownTimer);
+      if (scheduleTimer) clearTimeout(scheduleTimer);
+      if (nextTimeoutLabelTimer) clearInterval(nextTimeoutLabelTimer);
+      countdownTimer = null;
+      scheduleTimer = null;
+      nextTimeoutLabelTimer = null;
+      state.nextTickAt = null;
+      els.nextTickText.textContent = '-';
+    }
+
+    function updateNextTickLabel() {
+      if (!state.nextTickAt) {
+        els.nextTickText.textContent = '-';
+        return;
+      }
+      const diff = Math.max(0, Math.ceil((state.nextTickAt - Date.now()) / 1000));
+      els.nextTickText.textContent = `${diff}秒後`;
+      if (diff <= 0 && nextTimeoutLabelTimer) {
+        clearInterval(nextTimeoutLabelTimer);
+        nextTimeoutLabelTimer = null;
+      }
+    }
+
+    function scheduleNextTick() {
+      if (!state.running) return;
+      if (state.remainingSec <= 0 || state.currentPrice >= state.targetPrice) {
+        stopSimulation(state.currentPrice >= state.targetPrice ? '目標価格に到達して終了' : '時間切れで終了');
+        return;
+      }
+      const nextIn = randomInt(state.minInterval, state.maxInterval);
+      state.nextTickAt = Date.now() + nextIn * 1000;
+      updateNextTickLabel();
+      nextTimeoutLabelTimer = setInterval(updateNextTickLabel, 200);
+      scheduleTimer = setTimeout(() => {
+        if (!state.running) return;
+        const chosen = state.increments[randomInt(0, state.increments.length - 1)] || 1000;
+        const remainingGap = state.targetPrice - state.currentPrice;
+        const amount = Math.min(chosen, remainingGap);
+        if (amount > 0) {
+          state.currentPrice += amount;
+          pushHistory(amount);
+          state.status = `価格更新：+${formatYen(amount)}`;
+          animateCurrentPrice();
+        }
+        refreshView();
+        scheduleNextTick();
+      }, nextIn * 1000);
+    }
+
+    function startSimulation() {
+      readInputsToState();
+      if (state.currentPrice < state.startPrice || !state.currentPrice) state.currentPrice = state.startPrice;
+      if (state.remainingSec <= 0 || state.remainingSec > state.durationSec) state.remainingSec = state.durationSec;
+      clearTimers();
+      state.running = true;
+      state.status = 'シミュレーション進行中';
+      countdownTimer = setInterval(() => {
+        if (!state.running) return;
+        state.remainingSec -= 1;
+        if (state.remainingSec <= 0) {
+          state.remainingSec = 0;
+          refreshView();
+          stopSimulation('時間切れで終了');
+          return;
+        }
+        refreshView();
+      }, 1000);
+      scheduleNextTick();
+      refreshView();
+    }
+
+    function stopSimulation(message = '停止中') {
+      clearTimers();
+      state.running = false;
+      state.status = message;
+      refreshView();
+    }
+
+    function resetSimulation() {
+      clearTimers();
+      readInputsToState();
+      state.currentPrice = state.startPrice;
+      state.remainingSec = state.durationSec;
+      state.running = false;
+      state.status = '待機中';
+      refreshView();
+    }
+
+    function saveSettings() {
+      readInputsToState();
+      if (!state.running) {
+        state.currentPrice = state.startPrice;
+        state.remainingSec = state.durationSec;
+      }
+      state.status = state.running ? state.status : '設定保存済み';
+      refreshView();
+      alert('設定を保存しました。');
+    }
+
+    function clearHistory() {
+      state.history = [];
+      state.status = '履歴を消去しました';
+      refreshView();
+    }
+
+    function bindEvents() {
+      els.saveBtn.addEventListener('click', saveSettings);
+      els.startBtn.addEventListener('click', startSimulation);
+      els.stopBtn.addEventListener('click', () => stopSimulation('手動停止中'));
+      els.resetBtn.addEventListener('click', resetSimulation);
+      els.clearHistoryBtn.addEventListener('click', clearHistory);
+      els.clearImagesBtn.addEventListener('click', async () => {
+        if (!confirm('登録画像をすべて削除しますか？')) return;
+        await clearImages();
+      });
+      els.imagesInput.addEventListener('change', async (e) => {
+        await addImagesFromFiles(e.target.files);
+        e.target.value = '';
+      });
+      els.modeToggle.addEventListener('click', async () => {
+        const nextMode = !displayOnly;
+        setDisplayMode(nextMode);
+        if (nextMode) {
+          await toggleFullscreen(true);
+        }
+      });
+      els.fullscreenToggle.addEventListener('click', () => toggleFullscreen(false));
+      document.addEventListener('fullscreenchange', updateFullscreenButton);
+    }
+
+    async function init() {
+      syncInputsFromState();
+      bindEvents();
+      setDisplayMode(displayOnly);
+      try {
+        db = await openDb();
+        await loadImages();
+      } catch (e) {
+        console.error(e);
+        alert('画像保存用のローカルDBが初期化できませんでした。別ブラウザでお試しください。');
+      }
+      refreshView();
+    }
+
+    init();
+  </script>
+</body>
+</html>
